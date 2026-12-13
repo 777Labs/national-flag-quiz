@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>国連193カ国 国旗クイズ！</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="国旗クイズ193" />
+  <meta name="theme-color" content="#bae6fd" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap');
+
+    :root {
+      --font-main: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+      --pad-shell: clamp(8px, 1.6vmin, 22px);
+      --pad-card: clamp(12px, 2.2vmin, 28px);
+      --gap-main: clamp(8px, 1.6dvh, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: linear-gradient(135deg, #bae6fd 0%, #fef08a 48%, #fbcfe8 100%);
+      background-attachment: fixed;
+      color: #1e293b;
+      min-height: 100dvh;
+      width: 100%;
+    }
+
+    .bg-blob {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(50px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1100px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: var(--pad-shell);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.2dvh, 12px);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(12px);
+      border: 3px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 18px 40px -12px rgba(30, 41, 59, 0.16);
+      border-radius: clamp(20px, 3vmin, 28px);
+      padding: var(--pad-card);
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fluid typography helpers */
+    .fluid-h1 {
+      font-size: clamp(1.55rem, min(7.2vw, 4.8dvh), 3.1rem);
+      line-height: 1.12;
+    }
+
+    .fluid-lead {
+      font-size: clamp(0.74rem, min(3.2vw, 1.9dvh), 0.98rem);
+      line-height: 1.45;
+    }
+
+    .fluid-badge {
+      font-size: clamp(0.68rem, min(2.9vw, 1.65dvh), 0.85rem);
+      white-space: nowrap;
+    }
+
+    .fluid-rule-title {
+      font-size: clamp(0.65rem, min(2.6vw, 1.5dvh), 0.78rem);
+      white-space: nowrap;
+    }
+
+    .fluid-rule-text {
+      font-size: clamp(0.7rem, min(2.9vw, 1.65dvh), 0.86rem);
+      line-height: 1.3;
+    }
+
+    /* Title Layout: Mobile Portrait = tight single column fitting 100dvh, PC Landscape = 2 columns */
+    .title-layout {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(8px, 1.5dvh, 20px);
+    }
+
+    @media (min-width: 820px) {
+      .app-shell {
+        justify-content: center;
+      }
+      .glass-card {
+        max-height: 680px;
+      }
+      .title-layout {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: center;
+        align-content: center;
+        gap: clamp(18px, 3vw, 36px);
+      }
+    }
+
+    /* Play Layout: Mobile Portrait = flex column with auto-scaling flag stage, PC Landscape = 2 columns */
+    .play-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.4dvh, 18px);
+    }
+
+    .play-left {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .play-right {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.3dvh, 14px);
+    }
+
+    @media (min-width: 820px) {
+      .play-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: clamp(18px, 2.5vw, 28px);
+        align-items: stretch;
+      }
+      .play-left {
+        height: 100%;
+      }
+      .play-right {
+        height: 100%;
+        justify-content: center;
+      }
+      .flag-stage {
+        min-height: 260px;
+      }
+      .flag-img {
+        max-height: 260px;
+      }
+    }
+
+    /* Flag display frame scales fluidly to remaining viewport height */
+    .flag-stage {
+      flex: 1 1 auto;
+      min-height: clamp(115px, 22dvh, 210px);
+      width: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border: 2px dashed #cbd5e1;
+      border-radius: clamp(14px, 2.2vmin, 22px);
+      padding: clamp(10px, 2vmin, 24px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .flag-img {
+      max-width: 100%;
+      max-height: clamp(100px, 26dvh, 240px);
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      border: 1.5px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.22);
+      background: #ffffff;
+      object-fit: contain;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+    }
+
+    .flag-pop {
+      animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.86) rotate(-1.2deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.36s ease-in-out;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* Tactile pop buttons */
+    .pop-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease, opacity 0.2s ease;
+    }
+    .pop-btn:not(:disabled):active {
+      transform: translateY(2px);
+    }
+
+    .choice-btn {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3px, 0.7dvh, 6px);
+      width: 100%;
+      text-align: left;
+      padding: clamp(7px, 1.35dvh, 13px) clamp(10px, 2.2vw, 16px);
+      border-radius: clamp(12px, 2vmin, 16px);
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-bottom-width: 4px;
+      font-weight: 800;
+      font-size: clamp(0.82rem, min(3.6vw, 2.1dvh), 1.05rem);
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .choice-btn:not(:disabled):hover {
+      border-color: #38bdf8;
+      background: #f0f9ff;
+      transform: translateY(-1px);
+    }
+
+    .choice-btn.eliminated {
+      opacity: 0.32;
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      text-decoration: line-through;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .choice-btn.is-correct {
+      background: #dcfce7 !important;
+      border-color: #22c55e !important;
+      color: #14532d !important;
+    }
+
+    .choice-btn.is-wrong {
+      background: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #7f1d1d !important;
+    }
+
+    .choice-poll-bg {
+      position: absolute;
+      inset: 0 auto 0 0;
+      pointer-events: none;
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+
+    .choice-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.8vw, 12px);
+      width: 100%;
+    }
+
+    .choice-letter {
+      flex-shrink: 0;
+      width: clamp(24px, min(6.5vw, 3.6dvh), 34px);
+      height: clamp(24px, min(6.5vw, 3.6dvh), 34px);
+      border-radius: clamp(8px, 1.4vmin, 11px);
+      font-size: clamp(0.72rem, min(3vw, 1.7dvh), 0.9rem);
+    }
+
+    .choice-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .choice-poll-track {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: clamp(4px, 0.7dvh, 6px);
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .lifeline-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: clamp(5px, 1dvh, 10px) 4px;
+      border-radius: clamp(12px, 1.8vmin, 16px);
+      border: 2px solid transparent;
+      border-bottom-width: 4px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .lifeline-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.55);
+      transform: none !important;
+    }
+
+    .poll-bar-fill {
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .step-dot {
+      transition: all 0.25s ease;
+    }
+
+    .correct-overlay-bg {
+      background: rgba(6, 78, 59, 0.68);
+      backdrop-filter: blur(2px);
+    }
+
+    .text-outline-dark {
+      color: #ffffff;
+      paint-order: stroke fill;
+      -webkit-text-stroke: 5px #064e3b;
+      text-shadow:
+        0 2px 0 #064e3b,
+        0 4px 10px rgba(15, 23, 42, 0.55);
+    }
+
+    .text-outline-dark-sm {
+      color: #ffffff;
+      paint-order: stroke fill;
+      -webkit-text-stroke: 3.5px #064e3b;
+      text-shadow:
+        0 1.5px 0 #064e3b,
+        0 3px 8px rgba(15, 23, 42, 0.55);
+    }
+
+    .modal-pop {
+      animation: modalPop 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalPop {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(12px, 2dvh, 24px);
+      align-items: center;
+    }
+
+    @media (min-width: 820px) {
+      .result-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Extra compact tweak for very short phones (e.g. 560-640px height) */
+    @media (max-height: 660px) and (max-width: 819px) {
+      .hide-on-tiny-h {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blob" style="width:320px;height:320px;background:#38bdf8;top:-80px;left:-60px;"></div>
+  <div class="bg-blob" style="width:280px;height:280px;background:#f472b6;bottom:-60px;right:-40px;"></div>
+  <div class="bg-blob" style="width:240px;height:240px;background:#facc15;top:40%;right:15%;"></div>
+
+  <div class="app-shell">
+    <!-- ==================== HEADER ==================== -->
+    <header class="flex-shrink-0 flex items-center justify-between gap-2 px-0.5">
+      <button id="btn-home" type="button" class="flex items-center gap-1.5 bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm border-2 border-white font-extrabold fluid-badge text-slate-800 pop-btn cursor-pointer">
+        <span class="leading-none">🌍</span>
+        <span>国旗クイズ193</span>
+      </button>
+
+      <div class="flex items-center gap-1.5">
+        <div id="header-progress-pill" class="hidden sm:flex items-center gap-1.5 bg-white/90 px-3 py-1.5 rounded-full border-2 border-white shadow-sm fluid-badge font-extrabold text-slate-600">
+          <span>全193カ国収録</span>
+        </div>
+        <button id="btn-sound" type="button" aria-label="サウンド切替" class="flex items-center gap-1 bg-white/90 hover:bg-white px-3 py-1.5 rounded-full shadow-sm border-2 border-white font-extrabold fluid-badge text-slate-700 pop-btn cursor-pointer">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">音 ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== TITLE SCREEN ==================== -->
+    <main id="screen-title" class="glass-card">
+      <div class="title-layout">
+        <!-- Left Hero -->
+        <div class="text-center md:text-left flex flex-col items-center md:items-start justify-center">
+          <div class="inline-flex items-center gap-1.5 bg-sky-100 text-sky-700 px-3 py-0.5 rounded-full fluid-badge font-extrabold mb-2">
+            <span>🇺🇳 国連加盟国 193カ国 完全収録</span>
+          </div>
+          <h1 class="fluid-h1 font-black tracking-tight text-slate-800 mb-2">
+            世界の国旗<br />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-500 via-pink-500 to-amber-500 whitespace-nowrap">10問サバイバル！</span>
+          </h1>
+          <p class="fluid-lead text-slate-600 font-bold mb-2.5 sm:mb-4">
+            簡単から最難関まで全10問、1ミス即終了！<br />
+            3つのお助けアイテムで全問制覇を目指そう。
+          </p>
+
+          <!-- Mini flag showcase -->
+          <div id="title-flag-showcase" class="hide-on-tiny-h flex items-center justify-center md:justify-start gap-2 mb-3 sm:mb-5 float-slow">
+            <img data-code="jp" src="https://flagcdn.com/jp.svg" alt="日本" style="height:clamp(22px, 3.8dvh, 36px);" class="rounded shadow border border-slate-200 bg-white" />
+            <img data-code="hu" src="https://flagcdn.com/hu.svg" alt="ハンガリー" style="height:clamp(22px, 3.8dvh, 36px);" class="rounded shadow border border-slate-200 bg-white" />
+            <img data-code="ee" src="https://flagcdn.com/ee.svg" alt="エストニア" style="height:clamp(22px, 3.8dvh, 36px);" class="rounded shadow border border-slate-200 bg-white" />
+            <img data-code="sc" src="https://flagcdn.com/sc.svg" alt="セーシェル" style="height:clamp(22px, 3.8dvh, 36px);" class="rounded shadow border border-slate-200 bg-white" />
+            <img data-code="bt" src="https://flagcdn.com/bt.svg" alt="ブータン" style="height:clamp(22px, 3.8dvh, 36px);" class="rounded shadow border border-slate-200 bg-white" />
+          </div>
+
+          <button id="btn-start" type="button" style="padding:clamp(10px, 1.8dvh, 16px) clamp(24px, 5vw, 40px); font-size:clamp(0.95rem, min(4.2vw, 2.4dvh), 1.25rem);" class="w-full sm:w-auto rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-black shadow-lg border-b-4 border-indigo-700 pop-btn cursor-pointer whitespace-nowrap">
+            🚀 クイズをスタート！
+          </button>
+          <p id="best-record-text" class="mt-1.5 fluid-rule-title font-extrabold text-slate-500 hidden"></p>
+        </div>
+
+        <!-- Right Rules Card -->
+        <div class="bg-slate-50/90 rounded-2xl border-2 border-slate-100 flex flex-col justify-center" style="padding:clamp(10px, 1.8dvh, 20px); gap:clamp(8px, 1.4dvh, 16px);">
+          <div>
+            <h2 class="fluid-rule-title font-black uppercase tracking-wider text-slate-400 mb-1.5">全10問の難易度ステップ</h2>
+            <div class="grid grid-cols-2 gap-1.5 font-extrabold fluid-rule-text">
+              <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 whitespace-nowrap">
+                <span>🌱 簡単</span><span class="bg-white px-1.5 py-0.5 rounded-full text-[0.85em]">1〜3問</span>
+              </div>
+              <div class="bg-sky-50 border border-sky-200 text-sky-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 whitespace-nowrap">
+                <span>⭐ 普通</span><span class="bg-white px-1.5 py-0.5 rounded-full text-[0.85em]">4〜6問</span>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 text-amber-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 whitespace-nowrap">
+                <span>🔥 難しい</span><span class="bg-white px-1.5 py-0.5 rounded-full text-[0.85em]">7〜9問</span>
+              </div>
+              <div class="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1 whitespace-nowrap">
+                <span>👑 最難関</span><span class="bg-white px-1.5 py-0.5 rounded-full text-[0.85em]">10問目</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="fluid-rule-title font-black uppercase tracking-wider text-slate-400 mb-1.5">お助けアイテム（各1回・1問1つまで）</h2>
+            <div class="flex flex-col gap-1.5 font-bold text-slate-700 fluid-rule-text">
+              <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 whitespace-nowrap overflow-hidden">
+                <span>✂️</span>
+                <div class="truncate"><span class="font-black text-indigo-600">50:50</span>：不正解を2つ消去</div>
+              </div>
+              <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 whitespace-nowrap overflow-hidden">
+                <span>🔄</span>
+                <div class="truncate"><span class="font-black text-amber-600">チェンジ</span>：同難易度の別問題へ変更</div>
+              </div>
+              <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 whitespace-nowrap overflow-hidden">
+                <span>📊</span>
+                <div class="truncate"><span class="font-black text-pink-600">アンケート</span>：日本人200人のリアル予想</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== PLAYING SCREEN ==================== -->
+    <main id="screen-play" class="glass-card hidden">
+      <!-- 10-step Progress Strip -->
+      <div class="flex-shrink-0 mb-2 sm:mb-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span id="q-number-badge" class="bg-slate-800 text-white fluid-badge font-black px-2.5 py-0.5 rounded-full">第1問 / 10</span>
+            <span id="tier-badge" class="fluid-badge font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">🌱 簡単</span>
+          </div>
+          <span id="play-status-msg" class="fluid-rule-title font-extrabold text-slate-400 truncate">制限時間なし</span>
+        </div>
+        <div id="progress-steps" class="grid grid-cols-10 gap-1"></div>
+      </div>
+
+      <!-- Main Responsive Grid (Portrait=flex-col fitting 100dvh, Landscape=2col) -->
+      <div class="play-grid">
+        <!-- LEFT COLUMN: Auto-scaling Flag Stage -->
+        <div class="play-left">
+          <div class="flag-stage">
+            <img id="flag-image" src="" alt="問題になっている国旗" class="flag-img" />
+            <div id="flag-loading" class="hidden absolute inset-0 flex items-center justify-center bg-white/80 fluid-badge font-extrabold text-slate-500">
+              読み込み中...
+            </div>
+            <!-- Correct Flash Overlay -->
+            <div id="correct-overlay" class="hidden absolute inset-0 flex flex-col items-center justify-center correct-overlay-bg p-3 text-center">
+              <div style="font-size:clamp(2rem, 5.5dvh, 3.2rem); filter: drop-shadow(0 3px 6px rgba(6,78,59,0.75));" class="leading-none mb-1">⭕</div>
+              <div style="font-size:clamp(1.25rem, 3.4dvh, 1.85rem);" class="font-black tracking-wide text-outline-dark">正解！！</div>
+              <div id="correct-country-sub" style="font-size:clamp(0.85rem, min(3.8vw, 2.2dvh), 1.15rem);" class="font-black text-outline-dark-sm mt-1"></div>
+            </div>
+            <!-- Subtle Floating Toast inside flag stage (no vertical layout shift) -->
+            <div id="action-toast" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 bg-slate-800/85 text-white px-3 py-1 rounded-full fluid-rule-title font-extrabold shadow-md pointer-events-none whitespace-nowrap"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Lifelines + 4 Choices -->
+        <div class="play-right">
+          <!-- Lifelines Bar -->
+          <div>
+            <div class="flex items-center justify-between mb-1 px-0.5">
+              <span class="fluid-rule-title font-black text-slate-500">お助けアイテム</span>
+              <span id="lifeline-lock-note" class="fluid-rule-title font-extrabold text-slate-400">1問につき1つまで</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+              <button id="btn-ll-fifty" type="button" class="lifeline-btn pop-btn bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 border-b-indigo-400">
+                <span style="font-size:clamp(0.95rem, 2.2dvh, 1.25rem);" class="leading-none">✂️</span>
+                <span class="fluid-badge">50:50</span>
+                <span id="tag-ll-fifty" class="text-[10px] font-bold opacity-80 leading-tight">使用可能</span>
+              </button>
+              <button id="btn-ll-change" type="button" class="lifeline-btn pop-btn bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 border-b-amber-400">
+                <span style="font-size:clamp(0.95rem, 2.2dvh, 1.25rem);" class="leading-none">🔄</span>
+                <span class="fluid-badge">チェンジ</span>
+                <span id="tag-ll-change" class="text-[10px] font-bold opacity-80 leading-tight">使用可能</span>
+              </button>
+              <button id="btn-ll-poll" type="button" class="lifeline-btn pop-btn bg-pink-50 hover:bg-pink-100 text-pink-700 border-pink-200 border-b-pink-400">
+                <span style="font-size:clamp(0.95rem, 2.2dvh, 1.25rem);" class="leading-none">📊</span>
+                <span class="fluid-badge">アンケート</span>
+                <span id="tag-ll-poll" class="text-[10px] font-bold opacity-80 leading-tight">使用可能</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Choices Container -->
+          <div id="choices-list" class="grid grid-cols-1" style="gap:clamp(6px, 1.1dvh, 10px);"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <main id="screen-gameover" class="glass-card hidden">
+      <div class="result-grid my-auto" style="gap:clamp(8px, 1.5dvh, 22px);">
+        <div class="text-center">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <span class="inline-flex items-center bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full fluid-rule-title font-black">💥 GAME OVER</span>
+            <span id="go-score-sub" class="fluid-rule-title text-slate-500 font-extrabold">連続正解：3問</span>
+          </div>
+          <h2 id="go-headline" style="font-size:clamp(1.2rem, min(5vw, 3dvh), 1.9rem);" class="font-black text-slate-800 mb-2">第4問で終了！</h2>
+
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl inline-block w-full max-w-sm" style="padding:clamp(8px, 1.5dvh, 16px);">
+            <img id="go-flag" src="" alt="正解の国旗" style="height:clamp(58px, 12.5dvh, 120px);" class="mx-auto rounded-lg border border-slate-200 shadow-sm bg-white mb-1.5 object-contain" />
+            <div class="fluid-rule-title font-extrabold text-slate-400 leading-none">正解は…</div>
+            <div id="go-correct-name" style="font-size:clamp(1.05rem, min(4.6vw, 2.7dvh), 1.55rem);" class="font-black text-emerald-600 leading-tight mt-0.5"></div>
+            <div id="go-correct-region" class="fluid-rule-title font-extrabold text-slate-500"></div>
+            <div id="go-your-pick" class="mt-1.5 pt-1.5 border-t border-slate-200 fluid-rule-title font-bold text-rose-500"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col" style="gap:clamp(8px, 1.4dvh, 14px);">
+          <div id="go-history-box" class="bg-white rounded-2xl border-2 border-slate-100" style="padding:clamp(8px, 1.3dvh, 14px);">
+            <h3 class="fluid-rule-title font-black text-slate-400 mb-1.5">ここまでの正解リスト</h3>
+            <div id="go-history-list" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-retry-go" type="button" style="padding:clamp(8px, 1.4dvh, 13px) 10px;" class="rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-black fluid-badge shadow-md border-b-4 border-indigo-700 pop-btn cursor-pointer whitespace-nowrap">
+              🔁 もう一度挑戦
+            </button>
+            <button id="btn-title-go" type="button" style="padding:clamp(8px, 1.4dvh, 13px) 10px;" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold fluid-badge border-b-4 border-slate-300 pop-btn cursor-pointer whitespace-nowrap">
+              タイトルへ
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== CLEAR SCREEN ==================== -->
+    <main id="screen-clear" class="glass-card hidden">
+      <div class="flex-1 flex flex-col justify-between my-auto" style="gap:clamp(8px, 1.6dvh, 18px);">
+        <div class="text-center">
+          <div class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-3 py-0.5 rounded-full fluid-rule-title font-black mb-1">
+            <span>🏆 ALL 10 QUESTIONS CLEARED!</span>
+          </div>
+          <h2 style="font-size:clamp(1.35rem, min(6vw, 3.6dvh), 2.3rem);" class="font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-pink-500 to-sky-500 leading-tight">
+            全問制覇おめでとう！！
+          </h2>
+          <p id="clear-rank-text" class="fluid-badge font-black text-slate-700 mt-0.5"></p>
+          <p id="clear-stats-text" class="fluid-rule-title font-bold text-slate-500"></p>
+        </div>
+
+        <div class="bg-slate-50/90 rounded-2xl border-2 border-slate-100" style="padding:clamp(8px, 1.4dvh, 16px);">
+          <h3 class="fluid-rule-title font-black text-slate-400 mb-1.5 text-center sm:text-left">制覇した10カ国の国旗</h3>
+          <div id="clear-history-grid" class="grid grid-cols-2 md:grid-cols-5 gap-1.5 md:gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex sm:justify-center gap-2">
+          <button id="btn-retry-clear" type="button" style="padding:clamp(9px, 1.5dvh, 14px) clamp(12px, 3vw, 28px);" class="rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 hover:from-amber-300 hover:to-pink-400 text-white font-black fluid-badge shadow-md border-b-4 border-pink-700 pop-btn cursor-pointer whitespace-nowrap">
+            🎉 もう1ゲーム！
+          </button>
+          <button id="btn-title-clear" type="button" style="padding:clamp(9px, 1.5dvh, 14px) clamp(12px, 3vw, 24px);" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold fluid-badge border-b-4 border-slate-300 pop-btn cursor-pointer whitespace-nowrap">
+            タイトルへ戻る
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL (ANSWER & LIFELINES) ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="modal-pop w-full max-w-sm bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-white text-center">
+      <div id="confirm-icon" class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-sky-100 text-2xl mb-2.5">🤔</div>
+      <div id="confirm-label" class="fluid-rule-title font-black text-slate-400 mb-1">解答の最終確認</div>
+      <h3 style="font-size:clamp(1.1rem, 4.8vw, 1.45rem);" class="font-black text-slate-800 mb-1 leading-snug">
+        「<span id="confirm-title-text" class="text-sky-600"></span>」
+      </h3>
+      <p id="confirm-desc" class="fluid-rule-text font-bold text-slate-500 mb-4">この国で決定してもよろしいですか？</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-confirm-cancel" type="button" class="py-3 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold fluid-badge border-b-4 border-slate-300 pop-btn cursor-pointer whitespace-nowrap">
+          考え直す
+        </button>
+        <button id="btn-confirm-ok" type="button" class="py-3 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-black fluid-badge shadow-md border-b-4 border-indigo-700 pop-btn cursor-pointer whitespace-nowrap">
+          決定する！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DATASET (193 UN MEMBER STATES) ====================
+    const COUNTRIES = [{"code": "jp", "name": "日本", "region": "アジア", "tier": 1, "rec": 0.99, "distractors": [{"code": "pw", "bait": 5}, {"code": "bd", "bait": 6}, {"code": "kr", "bait": 4}]}, {"code": "us", "name": "アメリカ", "region": "北中米", "tier": 1, "rec": 0.98, "distractors": [{"code": "lr", "bait": 8}, {"code": "my", "bait": 7}, {"code": "gb", "bait": 5}]}, {"code": "gb", "name": "イギリス", "region": "ヨーロッパ", "tier": 1, "rec": 0.97, "distractors": [{"code": "au", "bait": 8}, {"code": "nz", "bait": 7}, {"code": "is", "bait": 4}]}, {"code": "fr", "name": "フランス", "region": "ヨーロッパ", "tier": 1, "rec": 0.96, "distractors": [{"code": "nl", "bait": 9}, {"code": "ru", "bait": 6}, {"code": "it", "bait": 6}]}, {"code": "it", "name": "イタリア", "region": "ヨーロッパ", "tier": 1, "rec": 0.95, "distractors": [{"code": "mx", "bait": 8}, {"code": "hu", "bait": 8}, {"code": "ie", "bait": 7}]}, {"code": "de", "name": "ドイツ", "region": "ヨーロッパ", "tier": 1, "rec": 0.94, "distractors": [{"code": "be", "bait": 9}, {"code": "ug", "bait": 4}, {"code": "es", "bait": 4}]}, {"code": "kr", "name": "韓国", "region": "アジア", "tier": 1, "rec": 0.97, "distractors": [{"code": "jp", "bait": 5}, {"code": "kp", "bait": 7}, {"code": "cn", "bait": 4}]}, {"code": "cn", "name": "中国", "region": "アジア", "tier": 1, "rec": 0.96, "distractors": [{"code": "vn", "bait": 8}, {"code": "tr", "bait": 5}, {"code": "kp", "bait": 6}]}, {"code": "br", "name": "ブラジル", "region": "南米", "tier": 1, "rec": 0.95, "distractors": [{"code": "ar", "bait": 6}, {"code": "pt", "bait": 6}, {"code": "jm", "bait": 5}]}, {"code": "ca", "name": "カナダ", "region": "北中米", "tier": 1, "rec": 0.96, "distractors": [{"code": "pe", "bait": 7}, {"code": "lb", "bait": 6}, {"code": "ch", "bait": 5}]}, {"code": "au", "name": "オーストラリア", "region": "オセアニア", "tier": 1, "rec": 0.9, "distractors": [{"code": "nz", "bait": 10}, {"code": "gb", "bait": 7}, {"code": "fj", "bait": 5}]}, {"code": "ch", "name": "スイス", "region": "ヨーロッパ", "tier": 1, "rec": 0.94, "distractors": [{"code": "dk", "bait": 8}, {"code": "to", "bait": 6}, {"code": "ge", "bait": 6}]}, {"code": "es", "name": "スペイン", "region": "ヨーロッパ", "tier": 1, "rec": 0.89, "distractors": [{"code": "pt", "bait": 7}, {"code": "de", "bait": 5}, {"code": "co", "bait": 5}]}, {"code": "ru", "name": "ロシア", "region": "ヨーロッパ", "tier": 1, "rec": 0.88, "distractors": [{"code": "nl", "bait": 9}, {"code": "fr", "bait": 7}, {"code": "sk", "bait": 6}]}, {"code": "in", "name": "インド", "region": "アジア", "tier": 1, "rec": 0.87, "distractors": [{"code": "ne", "bait": 8}, {"code": "ie", "bait": 7}, {"code": "ir", "bait": 5}]}, {"code": "mx", "name": "メキシコ", "region": "北中米", "tier": 1, "rec": 0.88, "distractors": [{"code": "it", "bait": 9}, {"code": "hu", "bait": 6}, {"code": "es", "bait": 5}]}, {"code": "se", "name": "スウェーデン", "region": "ヨーロッパ", "tier": 1, "rec": 0.86, "distractors": [{"code": "fi", "bait": 8}, {"code": "no", "bait": 8}, {"code": "ua", "bait": 6}]}, {"code": "gr", "name": "ギリシャ", "region": "ヨーロッパ", "tier": 1, "rec": 0.85, "distractors": [{"code": "uy", "bait": 8}, {"code": "fi", "bait": 7}, {"code": "il", "bait": 6}]}, {"code": "tr", "name": "トルコ", "region": "中東", "tier": 1, "rec": 0.84, "distractors": [{"code": "tn", "bait": 9}, {"code": "pk", "bait": 7}, {"code": "dz", "bait": 6}]}, {"code": "eg", "name": "エジプト", "region": "アフリカ", "tier": 1, "rec": 0.8, "distractors": [{"code": "iq", "bait": 8}, {"code": "sy", "bait": 8}, {"code": "ye", "bait": 7}]}, {"code": "ar", "name": "アルゼンチン", "region": "南米", "tier": 1, "rec": 0.85, "distractors": [{"code": "uy", "bait": 9}, {"code": "gt", "bait": 6}, {"code": "ni", "bait": 5}]}, {"code": "th", "name": "タイ", "region": "アジア", "tier": 1, "rec": 0.84, "distractors": [{"code": "cr", "bait": 9}, {"code": "kp", "bait": 6}, {"code": "nl", "bait": 5}]}, {"code": "vn", "name": "ベトナム", "region": "アジア", "tier": 1, "rec": 0.86, "distractors": [{"code": "cn", "bait": 9}, {"code": "ma", "bait": 6}, {"code": "mm", "bait": 5}]}, {"code": "kp", "name": "北朝鮮", "region": "アジア", "tier": 1, "rec": 0.86, "distractors": [{"code": "th", "bait": 7}, {"code": "cu", "bait": 7}, {"code": "kr", "bait": 6}]}, {"code": "za", "name": "南アフリカ", "region": "アフリカ", "tier": 1, "rec": 0.82, "distractors": [{"code": "jm", "bait": 7}, {"code": "ke", "bait": 6}, {"code": "zw", "bait": 5}]}, {"code": "pt", "name": "ポルトガル", "region": "ヨーロッパ", "tier": 1, "rec": 0.82, "distractors": [{"code": "es", "bait": 8}, {"code": "br", "bait": 6}, {"code": "it", "bait": 5}]}, {"code": "nl", "name": "オランダ", "region": "ヨーロッパ", "tier": 1, "rec": 0.8, "distractors": [{"code": "fr", "bait": 9}, {"code": "lu", "bait": 9}, {"code": "ru", "bait": 8}]}, {"code": "be", "name": "ベルギー", "region": "ヨーロッパ", "tier": 1, "rec": 0.8, "distractors": [{"code": "de", "bait": 10}, {"code": "ro", "bait": 6}, {"code": "fr", "bait": 5}]}, {"code": "fi", "name": "フィンランド", "region": "ヨーロッパ", "tier": 1, "rec": 0.83, "distractors": [{"code": "se", "bait": 9}, {"code": "no", "bait": 8}, {"code": "gr", "bait": 6}]}, {"code": "dk", "name": "デンマーク", "region": "ヨーロッパ", "tier": 1, "rec": 0.81, "distractors": [{"code": "no", "bait": 9}, {"code": "ch", "bait": 8}, {"code": "se", "bait": 7}]}, {"code": "hu", "name": "ハンガリー", "region": "ヨーロッパ", "tier": 2, "rec": 0.38, "distractors": [{"code": "it", "bait": 9}, {"code": "bg", "bait": 6}, {"code": "mx", "bait": 5}]}, {"code": "no", "name": "ノルウェー", "region": "ヨーロッパ", "tier": 2, "rec": 0.68, "distractors": [{"code": "is", "bait": 9}, {"code": "dk", "bait": 8}, {"code": "se", "bait": 7}]}, {"code": "is", "name": "アイスランド", "region": "ヨーロッパ", "tier": 2, "rec": 0.52, "distractors": [{"code": "no", "bait": 10}, {"code": "fi", "bait": 7}, {"code": "gb", "bait": 5}]}, {"code": "pl", "name": "ポーランド", "region": "ヨーロッパ", "tier": 2, "rec": 0.56, "distractors": [{"code": "id", "bait": 10}, {"code": "mc", "bait": 9}, {"code": "at", "bait": 6}]}, {"code": "id", "name": "インドネシア", "region": "アジア", "tier": 2, "rec": 0.58, "distractors": [{"code": "mc", "bait": 9}, {"code": "pl", "bait": 9}, {"code": "sg", "bait": 7}]}, {"code": "at", "name": "オーストリア", "region": "ヨーロッパ", "tier": 2, "rec": 0.55, "distractors": [{"code": "lv", "bait": 8}, {"code": "pe", "bait": 7}, {"code": "pl", "bait": 7}]}, {"code": "ua", "name": "ウクライナ", "region": "ヨーロッパ", "tier": 2, "rec": 0.78, "distractors": [{"code": "se", "bait": 8}, {"code": "pw", "bait": 5}, {"code": "kz", "bait": 5}]}, {"code": "ie", "name": "アイルランド", "region": "ヨーロッパ", "tier": 2, "rec": 0.54, "distractors": [{"code": "ci", "bait": 10}, {"code": "it", "bait": 9}, {"code": "in", "bait": 5}]}, {"code": "nz", "name": "ニュージーランド", "region": "オセアニア", "tier": 2, "rec": 0.62, "distractors": [{"code": "au", "bait": 10}, {"code": "gb", "bait": 6}, {"code": "fj", "bait": 5}]}, {"code": "ph", "name": "フィリピン", "region": "アジア", "tier": 2, "rec": 0.66, "distractors": [{"code": "cz", "bait": 8}, {"code": "my", "bait": 6}, {"code": "cu", "bait": 6}]}, {"code": "sg", "name": "シンガポール", "region": "アジア", "tier": 2, "rec": 0.65, "distractors": [{"code": "id", "bait": 9}, {"code": "tr", "bait": 6}, {"code": "my", "bait": 7}]}, {"code": "my", "name": "マレーシア", "region": "アジア", "tier": 2, "rec": 0.62, "distractors": [{"code": "us", "bait": 9}, {"code": "lr", "bait": 7}, {"code": "sg", "bait": 6}]}, {"code": "sa", "name": "サウジアラビア", "region": "中東", "tier": 2, "rec": 0.68, "distractors": [{"code": "pk", "bait": 7}, {"code": "ir", "bait": 7}, {"code": "dz", "bait": 5}]}, {"code": "il", "name": "イスラエル", "region": "中東", "tier": 2, "rec": 0.72, "distractors": [{"code": "gr", "bait": 8}, {"code": "fi", "bait": 6}, {"code": "ar", "bait": 5}]}, {"code": "jm", "name": "ジャマイカ", "region": "北中米", "tier": 2, "rec": 0.7, "distractors": [{"code": "za", "bait": 7}, {"code": "br", "bait": 6}, {"code": "tz", "bait": 5}]}, {"code": "cu", "name": "キューバ", "region": "北中米", "tier": 2, "rec": 0.6, "distractors": [{"code": "cl", "bait": 8}, {"code": "cz", "bait": 7}, {"code": "kp", "bait": 6}]}, {"code": "cl", "name": "チリ", "region": "南米", "tier": 2, "rec": 0.56, "distractors": [{"code": "cu", "bait": 8}, {"code": "cz", "bait": 7}, {"code": "us", "bait": 6}]}, {"code": "pe", "name": "ペルー", "region": "南米", "tier": 2, "rec": 0.58, "distractors": [{"code": "ca", "bait": 9}, {"code": "at", "bait": 7}, {"code": "dk", "bait": 5}]}, {"code": "co", "name": "コロンビア", "region": "南米", "tier": 2, "rec": 0.5, "distractors": [{"code": "ve", "bait": 9}, {"code": "ec", "bait": 9}, {"code": "ro", "bait": 6}]}, {"code": "cz", "name": "チェコ", "region": "ヨーロッパ", "tier": 2, "rec": 0.52, "distractors": [{"code": "ph", "bait": 9}, {"code": "cu", "bait": 7}, {"code": "ru", "bait": 6}]}, {"code": "ro", "name": "ルーマニア", "region": "ヨーロッパ", "tier": 2, "rec": 0.44, "distractors": [{"code": "td", "bait": 9}, {"code": "be", "bait": 8}, {"code": "md", "bait": 7}]}, {"code": "bg", "name": "ブルガリア", "region": "ヨーロッパ", "tier": 2, "rec": 0.42, "distractors": [{"code": "hu", "bait": 9}, {"code": "ru", "bait": 8}, {"code": "it", "bait": 7}]}, {"code": "hr", "name": "クロアチア", "region": "ヨーロッパ", "tier": 2, "rec": 0.62, "distractors": [{"code": "nl", "bait": 8}, {"code": "rs", "bait": 8}, {"code": "sk", "bait": 6}]}, {"code": "pk", "name": "パキスタン", "region": "アジア", "tier": 2, "rec": 0.58, "distractors": [{"code": "tr", "bait": 7}, {"code": "sa", "bait": 7}, {"code": "dz", "bait": 7}]}, {"code": "bd", "name": "バングラデシュ", "region": "アジア", "tier": 2, "rec": 0.64, "distractors": [{"code": "jp", "bait": 8}, {"code": "pw", "bait": 7}, {"code": "pk", "bait": 5}]}, {"code": "np", "name": "ネパール", "region": "アジア", "tier": 2, "rec": 0.76, "distractors": [{"code": "bt", "bait": 6}, {"code": "in", "bait": 5}, {"code": "lk", "bait": 5}]}, {"code": "mn", "name": "モンゴル", "region": "アジア", "tier": 2, "rec": 0.56, "distractors": [{"code": "kz", "bait": 6}, {"code": "kg", "bait": 6}, {"code": "vn", "bait": 5}]}, {"code": "kh", "name": "カンボジア", "region": "アジア", "tier": 2, "rec": 0.64, "distractors": [{"code": "th", "bait": 7}, {"code": "la", "bait": 7}, {"code": "mm", "bait": 5}]}, {"code": "mm", "name": "ミャンマー", "region": "アジア", "tier": 2, "rec": 0.46, "distractors": [{"code": "lt", "bait": 8}, {"code": "gh", "bait": 7}, {"code": "bo", "bait": 6}]}, {"code": "lk", "name": "スリランカ", "region": "アジア", "tier": 2, "rec": 0.54, "distractors": [{"code": "in", "bait": 6}, {"code": "bt", "bait": 6}, {"code": "mv", "bait": 5}]}, {"code": "ir", "name": "イラン", "region": "中東", "tier": 2, "rec": 0.5, "distractors": [{"code": "hu", "bait": 8}, {"code": "iq", "bait": 8}, {"code": "it", "bait": 6}]}, {"code": "iq", "name": "イラク", "region": "中東", "tier": 2, "rec": 0.48, "distractors": [{"code": "eg", "bait": 9}, {"code": "sy", "bait": 9}, {"code": "ye", "bait": 8}]}, {"code": "ae", "name": "UAE", "region": "中東", "tier": 2, "rec": 0.48, "distractors": [{"code": "kw", "bait": 9}, {"code": "jo", "bait": 9}, {"code": "sd", "bait": 7}]}, {"code": "qa", "name": "カタール", "region": "中東", "tier": 2, "rec": 0.52, "distractors": [{"code": "bh", "bait": 10}, {"code": "lv", "bait": 6}, {"code": "ae", "bait": 6}]}, {"code": "ke", "name": "ケニア", "region": "アフリカ", "tier": 2, "rec": 0.58, "distractors": [{"code": "ss", "bait": 8}, {"code": "za", "bait": 6}, {"code": "ug", "bait": 6}]}, {"code": "ng", "name": "ナイジェリア", "region": "アフリカ", "tier": 2, "rec": 0.5, "distractors": [{"code": "ie", "bait": 7}, {"code": "pe", "bait": 6}, {"code": "ne", "bait": 7}]}, {"code": "gh", "name": "ガーナ", "region": "アフリカ", "tier": 2, "rec": 0.52, "distractors": [{"code": "cm", "bait": 8}, {"code": "sn", "bait": 8}, {"code": "bo", "bait": 7}]}, {"code": "et", "name": "エチオピア", "region": "アフリカ", "tier": 2, "rec": 0.48, "distractors": [{"code": "bo", "bait": 8}, {"code": "gh", "bait": 8}, {"code": "cm", "bait": 7}]}, {"code": "ma", "name": "モロッコ", "region": "アフリカ", "tier": 2, "rec": 0.54, "distractors": [{"code": "vn", "bait": 9}, {"code": "tr", "bait": 7}, {"code": "tn", "bait": 7}]}, {"code": "dz", "name": "アルジェリア", "region": "アフリカ", "tier": 2, "rec": 0.48, "distractors": [{"code": "pk", "bait": 9}, {"code": "tr", "bait": 7}, {"code": "tn", "bait": 6}]}, {"code": "tn", "name": "チュニジア", "region": "アフリカ", "tier": 2, "rec": 0.44, "distractors": [{"code": "tr", "bait": 10}, {"code": "jp", "bait": 5}, {"code": "ma", "bait": 6}]}, {"code": "pw", "name": "パラオ", "region": "オセアニア", "tier": 2, "rec": 0.66, "distractors": [{"code": "jp", "bait": 8}, {"code": "bd", "bait": 7}, {"code": "ua", "bait": 6}]}, {"code": "uy", "name": "ウルグアイ", "region": "南米", "tier": 2, "rec": 0.52, "distractors": [{"code": "ar", "bait": 9}, {"code": "gr", "bait": 9}, {"code": "us", "bait": 5}]}, {"code": "ve", "name": "ベネズエラ", "region": "南米", "tier": 2, "rec": 0.45, "distractors": [{"code": "co", "bait": 10}, {"code": "ec", "bait": 9}, {"code": "bo", "bait": 6}]}, {"code": "ec", "name": "エクアドル", "region": "南米", "tier": 2, "rec": 0.44, "distractors": [{"code": "co", "bait": 10}, {"code": "ve", "bait": 9}, {"code": "pe", "bait": 5}]}, {"code": "pa", "name": "パナマ", "region": "北中米", "tier": 2, "rec": 0.48, "distractors": [{"code": "do", "bait": 8}, {"code": "cl", "bait": 7}, {"code": "cr", "bait": 7}]}, {"code": "cr", "name": "コスタリカ", "region": "北中米", "tier": 2, "rec": 0.44, "distractors": [{"code": "th", "bait": 10}, {"code": "pa", "bait": 7}, {"code": "nl", "bait": 6}]}, {"code": "mc", "name": "モナコ", "region": "ヨーロッパ", "tier": 2, "rec": 0.4, "distractors": [{"code": "id", "bait": 10}, {"code": "pl", "bait": 9}, {"code": "sg", "bait": 6}]}, {"code": "lu", "name": "ルクセンブルク", "region": "ヨーロッパ", "tier": 2, "rec": 0.42, "distractors": [{"code": "nl", "bait": 10}, {"code": "fr", "bait": 7}, {"code": "ru", "bait": 6}]}, {"code": "ci", "name": "コートジボワール", "region": "アフリカ", "tier": 2, "rec": 0.44, "distractors": [{"code": "ie", "bait": 10}, {"code": "it", "bait": 8}, {"code": "in", "bait": 5}]}, {"code": "ee", "name": "エストニア", "region": "ヨーロッパ", "tier": 3, "rec": 0.36, "distractors": [{"code": "lv", "bait": 7}, {"code": "lt", "bait": 7}, {"code": "bw", "bait": 7}]}, {"code": "lv", "name": "ラトビア", "region": "ヨーロッパ", "tier": 3, "rec": 0.3, "distractors": [{"code": "at", "bait": 10}, {"code": "qa", "bait": 6}, {"code": "ee", "bait": 6}]}, {"code": "lt", "name": "リトアニア", "region": "ヨーロッパ", "tier": 3, "rec": 0.3, "distractors": [{"code": "mm", "bait": 9}, {"code": "bo", "bait": 8}, {"code": "gh", "bait": 7}]}, {"code": "sk", "name": "スロバキア", "region": "ヨーロッパ", "tier": 3, "rec": 0.28, "distractors": [{"code": "si", "bait": 10}, {"code": "ru", "bait": 9}, {"code": "rs", "bait": 8}]}, {"code": "si", "name": "スロベニア", "region": "ヨーロッパ", "tier": 3, "rec": 0.28, "distractors": [{"code": "sk", "bait": 10}, {"code": "ru", "bait": 9}, {"code": "rs", "bait": 8}]}, {"code": "rs", "name": "セルビア", "region": "ヨーロッパ", "tier": 3, "rec": 0.32, "distractors": [{"code": "ru", "bait": 9}, {"code": "sk", "bait": 8}, {"code": "hr", "bait": 8}]}, {"code": "ba", "name": "ボスニア・ヘルツェゴビナ", "region": "ヨーロッパ", "tier": 3, "rec": 0.34, "distractors": [{"code": "se", "bait": 7}, {"code": "ua", "bait": 6}, {"code": "cy", "bait": 5}]}, {"code": "al", "name": "アルバニア", "region": "ヨーロッパ", "tier": 3, "rec": 0.38, "distractors": [{"code": "me", "bait": 8}, {"code": "tr", "bait": 7}, {"code": "cn", "bait": 5}]}, {"code": "mk", "name": "北マケドニア", "region": "ヨーロッパ", "tier": 3, "rec": 0.34, "distractors": [{"code": "jp", "bait": 6}, {"code": "kg", "bait": 7}, {"code": "me", "bait": 6}]}, {"code": "me", "name": "モンテネグロ", "region": "ヨーロッパ", "tier": 3, "rec": 0.26, "distractors": [{"code": "al", "bait": 9}, {"code": "rs", "bait": 7}, {"code": "mk", "bait": 6}]}, {"code": "by", "name": "ベラルーシ", "region": "ヨーロッパ", "tier": 3, "rec": 0.34, "distractors": [{"code": "mg", "bait": 7}, {"code": "bg", "bait": 6}, {"code": "ru", "bait": 6}]}, {"code": "md", "name": "モルドバ", "region": "ヨーロッパ", "tier": 3, "rec": 0.22, "distractors": [{"code": "ro", "bait": 10}, {"code": "ad", "bait": 9}, {"code": "td", "bait": 7}]}, {"code": "mt", "name": "マルタ", "region": "ヨーロッパ", "tier": 3, "rec": 0.32, "distractors": [{"code": "pl", "bait": 8}, {"code": "mc", "bait": 7}, {"code": "pe", "bait": 6}]}, {"code": "cy", "name": "キプロス", "region": "ヨーロッパ", "tier": 3, "rec": 0.42, "distractors": [{"code": "gr", "bait": 7}, {"code": "tr", "bait": 6}, {"code": "kr", "bait": 5}]}, {"code": "ge", "name": "ジョージア", "region": "アジア", "tier": 3, "rec": 0.38, "distractors": [{"code": "gb", "bait": 8}, {"code": "ch", "bait": 8}, {"code": "dk", "bait": 6}]}, {"code": "am", "name": "アルメニア", "region": "アジア", "tier": 3, "rec": 0.26, "distractors": [{"code": "co", "bait": 9}, {"code": "ro", "bait": 7}, {"code": "az", "bait": 7}]}, {"code": "az", "name": "アゼルバイジャン", "region": "アジア", "tier": 3, "rec": 0.28, "distractors": [{"code": "tr", "bait": 8}, {"code": "uz", "bait": 8}, {"code": "pk", "bait": 6}]}, {"code": "kz", "name": "カザフスタン", "region": "アジア", "tier": 3, "rec": 0.36, "distractors": [{"code": "ua", "bait": 7}, {"code": "pw", "bait": 7}, {"code": "uz", "bait": 7}]}, {"code": "uz", "name": "ウズベキスタン", "region": "アジア", "tier": 3, "rec": 0.3, "distractors": [{"code": "sl", "bait": 8}, {"code": "kz", "bait": 7}, {"code": "az", "bait": 7}]}, {"code": "kg", "name": "キルギス", "region": "アジア", "tier": 3, "rec": 0.28, "distractors": [{"code": "mk", "bait": 8}, {"code": "tr", "bait": 7}, {"code": "cn", "bait": 6}]}, {"code": "tj", "name": "タジキスタン", "region": "アジア", "tier": 3, "rec": 0.22, "distractors": [{"code": "ir", "bait": 9}, {"code": "hu", "bait": 8}, {"code": "bg", "bait": 6}]}, {"code": "tm", "name": "トルクメニスタン", "region": "アジア", "tier": 3, "rec": 0.26, "distractors": [{"code": "pk", "bait": 8}, {"code": "sa", "bait": 7}, {"code": "uz", "bait": 7}]}, {"code": "af", "name": "アフガニスタン", "region": "アジア", "tier": 3, "rec": 0.32, "distractors": [{"code": "ir", "bait": 7}, {"code": "iq", "bait": 7}, {"code": "ly", "bait": 6}]}, {"code": "la", "name": "ラオス", "region": "アジア", "tier": 3, "rec": 0.36, "distractors": [{"code": "th", "bait": 8}, {"code": "kh", "bait": 8}, {"code": "jp", "bait": 5}]}, {"code": "bt", "name": "ブータン", "region": "アジア", "tier": 3, "rec": 0.42, "distractors": [{"code": "lk", "bait": 7}, {"code": "np", "bait": 6}, {"code": "bn", "bait": 6}]}, {"code": "bn", "name": "ブルネイ", "region": "アジア", "tier": 3, "rec": 0.26, "distractors": [{"code": "bt", "bait": 7}, {"code": "my", "bait": 7}, {"code": "sg", "bait": 5}]}, {"code": "mv", "name": "モルディブ", "region": "アジア", "tier": 3, "rec": 0.32, "distractors": [{"code": "tr", "bait": 8}, {"code": "pk", "bait": 7}, {"code": "mr", "bait": 7}]}, {"code": "tl", "name": "東ティモール", "region": "アジア", "tier": 3, "rec": 0.24, "distractors": [{"code": "vn", "bait": 7}, {"code": "ph", "bait": 7}, {"code": "pg", "bait": 7}]}, {"code": "jo", "name": "ヨルダン", "region": "中東", "tier": 3, "rec": 0.3, "distractors": [{"code": "ae", "bait": 9}, {"code": "kw", "bait": 9}, {"code": "sd", "bait": 8}]}, {"code": "kw", "name": "クウェート", "region": "中東", "tier": 3, "rec": 0.3, "distractors": [{"code": "ae", "bait": 10}, {"code": "jo", "bait": 9}, {"code": "sd", "bait": 8}]}, {"code": "bh", "name": "バーレーン", "region": "中東", "tier": 3, "rec": 0.32, "distractors": [{"code": "qa", "bait": 10}, {"code": "id", "bait": 6}, {"code": "tr", "bait": 5}]}, {"code": "om", "name": "オマーン", "region": "中東", "tier": 3, "rec": 0.28, "distractors": [{"code": "ae", "bait": 8}, {"code": "bg", "bait": 7}, {"code": "hu", "bait": 7}]}, {"code": "lb", "name": "レバノン", "region": "中東", "tier": 3, "rec": 0.4, "distractors": [{"code": "ca", "bait": 9}, {"code": "at", "bait": 8}, {"code": "pe", "bait": 6}]}, {"code": "sy", "name": "シリア", "region": "中東", "tier": 3, "rec": 0.32, "distractors": [{"code": "eg", "bait": 9}, {"code": "iq", "bait": 9}, {"code": "ye", "bait": 9}]}, {"code": "ye", "name": "イエメン", "region": "中東", "tier": 3, "rec": 0.3, "distractors": [{"code": "eg", "bait": 9}, {"code": "iq", "bait": 9}, {"code": "sy", "bait": 9}]}, {"code": "bo", "name": "ボリビア", "region": "南米", "tier": 3, "rec": 0.34, "distractors": [{"code": "gh", "bait": 9}, {"code": "et", "bait": 8}, {"code": "lt", "bait": 8}]}, {"code": "py", "name": "パラグアイ", "region": "南米", "tier": 3, "rec": 0.32, "distractors": [{"code": "nl", "bait": 10}, {"code": "hr", "bait": 8}, {"code": "lu", "bait": 7}]}, {"code": "gt", "name": "グアテマラ", "region": "北中米", "tier": 3, "rec": 0.3, "distractors": [{"code": "ar", "bait": 8}, {"code": "hn", "bait": 8}, {"code": "ni", "bait": 8}]}, {"code": "hn", "name": "ホンジュラス", "region": "北中米", "tier": 3, "rec": 0.28, "distractors": [{"code": "ni", "bait": 9}, {"code": "sv", "bait": 9}, {"code": "ar", "bait": 8}]}, {"code": "sv", "name": "エルサルバドル", "region": "北中米", "tier": 3, "rec": 0.26, "distractors": [{"code": "ni", "bait": 10}, {"code": "hn", "bait": 9}, {"code": "ar", "bait": 8}]}, {"code": "ni", "name": "ニカラグア", "region": "北中米", "tier": 3, "rec": 0.26, "distractors": [{"code": "sv", "bait": 10}, {"code": "hn", "bait": 9}, {"code": "ar", "bait": 8}]}, {"code": "do", "name": "ドミニカ共和国", "region": "北中米", "tier": 3, "rec": 0.32, "distractors": [{"code": "pa", "bait": 9}, {"code": "ht", "bait": 7}, {"code": "dm", "bait": 6}]}, {"code": "ht", "name": "ハイチ", "region": "北中米", "tier": 3, "rec": 0.28, "distractors": [{"code": "li", "bait": 9}, {"code": "do", "bait": 7}, {"code": "bz", "bait": 6}]}, {"code": "bs", "name": "バハマ", "region": "北中米", "tier": 3, "rec": 0.34, "distractors": [{"code": "jm", "bait": 8}, {"code": "bb", "bait": 7}, {"code": "lc", "bait": 7}]}, {"code": "bb", "name": "バルバドス", "region": "北中米", "tier": 3, "rec": 0.32, "distractors": [{"code": "bs", "bait": 7}, {"code": "ua", "bait": 6}, {"code": "vc", "bait": 7}]}, {"code": "tt", "name": "トリニダード・トバゴ", "region": "北中米", "tier": 3, "rec": 0.3, "distractors": [{"code": "tz", "bait": 7}, {"code": "bn", "bait": 6}, {"code": "al", "bait": 5}]}, {"code": "cm", "name": "カメルーン", "region": "アフリカ", "tier": 3, "rec": 0.36, "distractors": [{"code": "sn", "bait": 10}, {"code": "gh", "bait": 8}, {"code": "ml", "bait": 8}]}, {"code": "sn", "name": "セネガル", "region": "アフリカ", "tier": 3, "rec": 0.34, "distractors": [{"code": "cm", "bait": 10}, {"code": "ml", "bait": 9}, {"code": "gh", "bait": 8}]}, {"code": "ml", "name": "マリ", "region": "アフリカ", "tier": 3, "rec": 0.26, "distractors": [{"code": "gn", "bait": 10}, {"code": "sn", "bait": 9}, {"code": "cm", "bait": 8}]}, {"code": "gn", "name": "ギニア", "region": "アフリカ", "tier": 3, "rec": 0.24, "distractors": [{"code": "ml", "bait": 10}, {"code": "sn", "bait": 8}, {"code": "gw", "bait": 7}]}, {"code": "tz", "name": "タンザニア", "region": "アフリカ", "tier": 3, "rec": 0.32, "distractors": [{"code": "na", "bait": 8}, {"code": "cd", "bait": 7}, {"code": "jm", "bait": 7}]}, {"code": "ug", "name": "ウガンダ", "region": "アフリカ", "tier": 3, "rec": 0.34, "distractors": [{"code": "de", "bait": 8}, {"code": "ke", "bait": 7}, {"code": "zw", "bait": 6}]}, {"code": "zw", "name": "ジンバブエ", "region": "アフリカ", "tier": 3, "rec": 0.28, "distractors": [{"code": "mz", "bait": 8}, {"code": "za", "bait": 7}, {"code": "ke", "bait": 6}]}, {"code": "zm", "name": "ザンビア", "region": "アフリカ", "tier": 3, "rec": 0.26, "distractors": [{"code": "zw", "bait": 7}, {"code": "ke", "bait": 6}, {"code": "ng", "bait": 6}]}, {"code": "mg", "name": "マダガスカル", "region": "アフリカ", "tier": 3, "rec": 0.34, "distractors": [{"code": "bj", "bait": 8}, {"code": "by", "bait": 7}, {"code": "it", "bait": 6}]}, {"code": "ly", "name": "リビア", "region": "アフリカ", "tier": 3, "rec": 0.3, "distractors": [{"code": "af", "bait": 8}, {"code": "kw", "bait": 7}, {"code": "ke", "bait": 7}]}, {"code": "sd", "name": "スーダン", "region": "アフリカ", "tier": 3, "rec": 0.26, "distractors": [{"code": "jo", "bait": 9}, {"code": "kw", "bait": 9}, {"code": "ae", "bait": 9}]}, {"code": "ss", "name": "南スーダン", "region": "アフリカ", "tier": 3, "rec": 0.28, "distractors": [{"code": "ke", "bait": 9}, {"code": "sd", "bait": 8}, {"code": "za", "bait": 7}]}, {"code": "so", "name": "ソマリア", "region": "アフリカ", "tier": 3, "rec": 0.34, "distractors": [{"code": "fm", "bait": 8}, {"code": "vn", "bait": 7}, {"code": "pw", "bait": 6}]}, {"code": "lr", "name": "リベリア", "region": "アフリカ", "tier": 3, "rec": 0.34, "distractors": [{"code": "us", "bait": 10}, {"code": "my", "bait": 8}, {"code": "cl", "bait": 6}]}, {"code": "ao", "name": "アンゴラ", "region": "アフリカ", "tier": 3, "rec": 0.3, "distractors": [{"code": "pg", "bait": 8}, {"code": "cn", "bait": 6}, {"code": "al", "bait": 6}]}, {"code": "fj", "name": "フィジー", "region": "オセアニア", "tier": 3, "rec": 0.34, "distractors": [{"code": "tv", "bait": 9}, {"code": "au", "bait": 8}, {"code": "nz", "bait": 8}]}, {"code": "pg", "name": "パプアニューギニア", "region": "オセアニア", "tier": 3, "rec": 0.34, "distractors": [{"code": "ao", "bait": 8}, {"code": "tl", "bait": 7}, {"code": "vu", "bait": 6}]}, {"code": "ws", "name": "サモア", "region": "オセアニア", "tier": 3, "rec": 0.28, "distractors": [{"code": "to", "bait": 8}, {"code": "nz", "bait": 7}, {"code": "au", "bait": 6}]}, {"code": "to", "name": "トンガ", "region": "オセアニア", "tier": 3, "rec": 0.32, "distractors": [{"code": "ch", "bait": 9}, {"code": "ws", "bait": 7}, {"code": "dk", "bait": 7}]}, {"code": "td", "name": "チャド", "region": "アフリカ", "tier": 4, "rec": 0.08, "distractors": [{"code": "ro", "bait": 10}, {"code": "md", "bait": 7}, {"code": "ad", "bait": 6}]}, {"code": "ad", "name": "アンドラ", "region": "ヨーロッパ", "tier": 4, "rec": 0.12, "distractors": [{"code": "ro", "bait": 9}, {"code": "md", "bait": 9}, {"code": "td", "bait": 7}]}, {"code": "sm", "name": "サンマリノ", "region": "ヨーロッパ", "tier": 4, "rec": 0.16, "distractors": [{"code": "ar", "bait": 7}, {"code": "gt", "bait": 7}, {"code": "hn", "bait": 6}]}, {"code": "li", "name": "リヒテンシュタイン", "region": "ヨーロッパ", "tier": 4, "rec": 0.14, "distractors": [{"code": "ht", "bait": 10}, {"code": "ru", "bait": 6}, {"code": "nl", "bait": 5}]}, {"code": "tv", "name": "ツバル", "region": "オセアニア", "tier": 4, "rec": 0.12, "distractors": [{"code": "fj", "bait": 10}, {"code": "au", "bait": 8}, {"code": "nz", "bait": 8}]}, {"code": "nr", "name": "ナウル", "region": "オセアニア", "tier": 4, "rec": 0.1, "distractors": [{"code": "mh", "bait": 8}, {"code": "fm", "bait": 7}, {"code": "sb", "bait": 7}]}, {"code": "ki", "name": "キリバス", "region": "オセアニア", "tier": 4, "rec": 0.14, "distractors": [{"code": "ag", "bait": 7}, {"code": "mw", "bait": 6}, {"code": "rw", "bait": 6}]}, {"code": "mh", "name": "マーシャル諸島", "region": "オセアニア", "tier": 4, "rec": 0.12, "distractors": [{"code": "nr", "bait": 8}, {"code": "fm", "bait": 8}, {"code": "sb", "bait": 7}]}, {"code": "fm", "name": "ミクロネシア", "region": "オセアニア", "tier": 4, "rec": 0.16, "distractors": [{"code": "so", "bait": 9}, {"code": "mh", "bait": 7}, {"code": "hn", "bait": 7}]}, {"code": "sb", "name": "ソロモン諸島", "region": "オセアニア", "tier": 4, "rec": 0.12, "distractors": [{"code": "tz", "bait": 8}, {"code": "vc", "bait": 7}, {"code": "na", "bait": 7}]}, {"code": "vu", "name": "バヌアツ", "region": "オセアニア", "tier": 4, "rec": 0.1, "distractors": [{"code": "za", "bait": 9}, {"code": "gy", "bait": 7}, {"code": "pg", "bait": 7}]}, {"code": "sr", "name": "スリナム", "region": "南米", "tier": 4, "rec": 0.12, "distractors": [{"code": "gm", "bait": 7}, {"code": "gy", "bait": 7}, {"code": "gh", "bait": 6}]}, {"code": "gy", "name": "ガイアナ", "region": "南米", "tier": 4, "rec": 0.12, "distractors": [{"code": "za", "bait": 8}, {"code": "vu", "bait": 7}, {"code": "mz", "bait": 7}]}, {"code": "bz", "name": "ベリーズ", "region": "北中米", "tier": 4, "rec": 0.14, "distractors": [{"code": "gt", "bait": 7}, {"code": "ht", "bait": 7}, {"code": "la", "bait": 7}]}, {"code": "dm", "name": "ドミニカ国", "region": "北中米", "tier": 4, "rec": 0.12, "distractors": [{"code": "jm", "bait": 7}, {"code": "gd", "bait": 7}, {"code": "do", "bait": 7}]}, {"code": "ag", "name": "アンティグア・バーブーダ", "region": "北中米", "tier": 4, "rec": 0.14, "distractors": [{"code": "gy", "bait": 7}, {"code": "za", "bait": 6}, {"code": "ki", "bait": 6}]}, {"code": "gd", "name": "グレナダ", "region": "北中米", "tier": 4, "rec": 0.12, "distractors": [{"code": "jm", "bait": 7}, {"code": "dm", "bait": 7}, {"code": "kn", "bait": 7}]}, {"code": "kn", "name": "セントクリストファー・ネイビス", "region": "北中米", "tier": 4, "rec": 0.1, "distractors": [{"code": "tz", "bait": 8}, {"code": "na", "bait": 7}, {"code": "gd", "bait": 7}]}, {"code": "lc", "name": "セントルシア", "region": "北中米", "tier": 4, "rec": 0.16, "distractors": [{"code": "bs", "bait": 8}, {"code": "bb", "bait": 7}, {"code": "vc", "bait": 7}]}, {"code": "vc", "name": "セントビンセント・グレナディーン", "region": "北中米", "tier": 4, "rec": 0.1, "distractors": [{"code": "bb", "bait": 8}, {"code": "lc", "bait": 7}, {"code": "rw", "bait": 7}]}, {"code": "bj", "name": "ベナン", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "mg", "bait": 8}, {"code": "gw", "bait": 8}, {"code": "cg", "bait": 7}]}, {"code": "bw", "name": "ボツワナ", "region": "アフリカ", "tier": 4, "rec": 0.18, "distractors": [{"code": "ee", "bait": 9}, {"code": "bs", "bait": 7}, {"code": "ar", "bait": 6}]}, {"code": "bf", "name": "ブルキナファソ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "vn", "bait": 7}, {"code": "gh", "bait": 7}, {"code": "bj", "bait": 7}]}, {"code": "bi", "name": "ブルンジ", "region": "アフリカ", "tier": 4, "rec": 0.1, "distractors": [{"code": "jm", "bait": 7}, {"code": "mg", "bait": 6}, {"code": "gd", "bait": 6}]}, {"code": "cv", "name": "カーボベルデ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "ba", "bait": 7}, {"code": "cr", "bait": 7}, {"code": "th", "bait": 6}]}, {"code": "cf", "name": "中央アフリカ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "sc", "bait": 7}, {"code": "mu", "bait": 7}, {"code": "za", "bait": 6}]}, {"code": "km", "name": "コモロ", "region": "アフリカ", "tier": 4, "rec": 0.1, "distractors": [{"code": "sc", "bait": 7}, {"code": "mu", "bait": 7}, {"code": "cf", "bait": 7}]}, {"code": "cg", "name": "コンゴ共和国", "region": "アフリカ", "tier": 4, "rec": 0.14, "distractors": [{"code": "cd", "bait": 8}, {"code": "bj", "bait": 8}, {"code": "ml", "bait": 7}]}, {"code": "cd", "name": "コンゴ民主共和国", "region": "アフリカ", "tier": 4, "rec": 0.16, "distractors": [{"code": "tz", "bait": 9}, {"code": "na", "bait": 9}, {"code": "cg", "bait": 7}]}, {"code": "dj", "name": "ジブチ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "cz", "bait": 8}, {"code": "ph", "bait": 7}, {"code": "so", "bait": 7}]}, {"code": "gq", "name": "赤道ギニア", "region": "アフリカ", "tier": 4, "rec": 0.1, "distractors": [{"code": "dj", "bait": 8}, {"code": "gn", "bait": 7}, {"code": "gw", "bait": 7}]}, {"code": "er", "name": "エリトリア", "region": "アフリカ", "tier": 4, "rec": 0.1, "distractors": [{"code": "gy", "bait": 8}, {"code": "vu", "bait": 7}, {"code": "et", "bait": 6}]}, {"code": "sz", "name": "エスワティニ", "region": "アフリカ", "tier": 4, "rec": 0.14, "distractors": [{"code": "ke", "bait": 8}, {"code": "ls", "bait": 7}, {"code": "ug", "bait": 7}]}, {"code": "ga", "name": "ガボン", "region": "アフリカ", "tier": 4, "rec": 0.14, "distractors": [{"code": "sl", "bait": 9}, {"code": "rw", "bait": 8}, {"code": "co", "bait": 6}]}, {"code": "gm", "name": "ガンビア", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "sr", "bait": 7}, {"code": "nl", "bait": 7}, {"code": "th", "bait": 6}]}, {"code": "gw", "name": "ギニアビサウ", "region": "アフリカ", "tier": 4, "rec": 0.1, "distractors": [{"code": "bj", "bait": 9}, {"code": "gh", "bait": 8}, {"code": "gn", "bait": 7}]}, {"code": "ls", "name": "レソト", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "sl", "bait": 8}, {"code": "uz", "bait": 7}, {"code": "sz", "bait": 7}]}, {"code": "mw", "name": "マラウイ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "ke", "bait": 8}, {"code": "ly", "bait": 8}, {"code": "af", "bait": 7}]}, {"code": "mr", "name": "モーリタニア", "region": "アフリカ", "tier": 4, "rec": 0.14, "distractors": [{"code": "pk", "bait": 8}, {"code": "mv", "bait": 8}, {"code": "dz", "bait": 7}]}, {"code": "mu", "name": "モーリシャス", "region": "アフリカ", "tier": 4, "rec": 0.14, "distractors": [{"code": "km", "bait": 8}, {"code": "cf", "bait": 7}, {"code": "sc", "bait": 7}]}, {"code": "mz", "name": "モザンビーク", "region": "アフリカ", "tier": 4, "rec": 0.16, "distractors": [{"code": "zw", "bait": 9}, {"code": "za", "bait": 7}, {"code": "ss", "bait": 7}]}, {"code": "na", "name": "ナミビア", "region": "アフリカ", "tier": 4, "rec": 0.16, "distractors": [{"code": "cd", "bait": 9}, {"code": "tz", "bait": 9}, {"code": "kn", "bait": 7}]}, {"code": "ne", "name": "ニジェール", "region": "アフリカ", "tier": 4, "rec": 0.14, "distractors": [{"code": "in", "bait": 10}, {"code": "ci", "bait": 8}, {"code": "ng", "bait": 7}]}, {"code": "rw", "name": "ルワンダ", "region": "アフリカ", "tier": 4, "rec": 0.16, "distractors": [{"code": "ga", "bait": 8}, {"code": "sl", "bait": 7}, {"code": "ua", "bait": 6}]}, {"code": "st", "name": "サントメ・プリンシペ", "region": "アフリカ", "tier": 4, "rec": 0.08, "distractors": [{"code": "gw", "bait": 8}, {"code": "gh", "bait": 7}, {"code": "gy", "bait": 7}]}, {"code": "sc", "name": "セーシェル", "region": "アフリカ", "tier": 4, "rec": 0.2, "distractors": [{"code": "mu", "bait": 7}, {"code": "km", "bait": 7}, {"code": "za", "bait": 6}]}, {"code": "sl", "name": "シエラレオネ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "ga", "bait": 9}, {"code": "uz", "bait": 8}, {"code": "ls", "bait": 8}]}, {"code": "tg", "name": "トーゴ", "region": "アフリカ", "tier": 4, "rec": 0.12, "distractors": [{"code": "gh", "bait": 8}, {"code": "lr", "bait": 7}, {"code": "gw", "bait": 7}]}];
+    const COUNTRY_MAP = Object.fromEntries(COUNTRIES.map(c => [c.code, c]));
+    const TIER_POOLS = {
+      1: COUNTRIES.filter(c => c.tier === 1),
+      2: COUNTRIES.filter(c => c.tier === 2),
+      3: COUNTRIES.filter(c => c.tier === 3),
+      4: COUNTRIES.filter(c => c.tier === 4),
+    };
+
+    const QUESTION_TIERS = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4];
+    const TIER_META = {
+      1: { label: "🌱 簡単", badgeClass: "bg-emerald-100 text-emerald-700", dotColor: "bg-emerald-400" },
+      2: { label: "⭐ 普通", badgeClass: "bg-sky-100 text-sky-700", dotColor: "bg-sky-400" },
+      3: { label: "🔥 難しい", badgeClass: "bg-amber-100 text-amber-800", dotColor: "bg-amber-400" },
+      4: { label: "👑 最難関", badgeClass: "bg-rose-100 text-rose-700", dotColor: "bg-rose-500" },
+    };
+    const CHOICE_LETTERS = ["A", "B", "C", "D"];
+
+    // ==================== SOUND ENGINE (Web Audio API) ====================
+    let audioCtx = null;
+    let soundEnabled = true;
+    try {
+      const savedSound = localStorage.getItem("flag_quiz_sound");
+      if (savedSound === "off") soundEnabled = false;
+    } catch (e) {}
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", startOffset = 0, gainVal = 0.14) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const SFX = {
+      click() {
+        playTone(660, 0.07, "triangle", 0, 0.1);
+      },
+      correct() {
+        playTone(523.25, 0.11, "triangle", 0, 0.15);
+        playTone(659.25, 0.11, "triangle", 0.09, 0.15);
+        playTone(783.99, 0.22, "triangle", 0.18, 0.17);
+      },
+      wrong() {
+        playTone(220, 0.18, "sawtooth", 0, 0.12);
+        playTone(174.61, 0.32, "sawtooth", 0.16, 0.12);
+      },
+      fifty() {
+        playTone(587.33, 0.08, "sine", 0, 0.12);
+        playTone(440, 0.12, "sine", 0.08, 0.12);
+      },
+      change() {
+        playTone(440, 0.08, "triangle", 0, 0.12);
+        playTone(554.37, 0.08, "triangle", 0.07, 0.12);
+        playTone(659.25, 0.14, "triangle", 0.14, 0.12);
+      },
+      poll() {
+        [392, 440, 493.88, 523.25, 587.33].forEach((f, i) => {
+          playTone(f, 0.06, "sine", i * 0.055, 0.09);
+        });
+      },
+      clear() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.1, 0.2, 0.32, 0.48, 0.6];
+        notes.forEach((f, i) => playTone(f, i === 5 ? 0.45 : 0.14, "triangle", times[i], 0.16));
+      }
+    };
+
+    // ==================== GAME STATE ====================
+    let state = {
+      screen: "title",
+      questionIndex: 0,
+      currentQuestion: null,
+      choices: [],
+      usedCodes: new Set(),
+      lifelines: { fifty: false, change: false, poll: false },
+      usedLifelineThisQuestion: false,
+      eliminatedCodes: new Set(),
+      pollResult: null,
+      isLocked: false,
+      pendingAction: null,
+      history: [],
+    };
+
+    let advanceTimer = null;
+    let toastTimer = null;
+
+    // ==================== DOM REFS ====================
+    const screens = {
+      title: document.getElementById("screen-title"),
+      playing: document.getElementById("screen-play"),
+      gameover: document.getElementById("screen-gameover"),
+      clear: document.getElementById("screen-clear"),
+    };
+
+    const elSoundBtn = document.getElementById("btn-sound");
+    const elSoundIcon = document.getElementById("sound-icon");
+    const elSoundLabel = document.getElementById("sound-label");
+    const elBestRecord = document.getElementById("best-record-text");
+
+    const elQNumberBadge = document.getElementById("q-number-badge");
+    const elTierBadge = document.getElementById("tier-badge");
+    const elProgressSteps = document.getElementById("progress-steps");
+    const elFlagImg = document.getElementById("flag-image");
+    const elFlagLoading = document.getElementById("flag-loading");
+    const elCorrectOverlay = document.getElementById("correct-overlay");
+    const elCorrectSub = document.getElementById("correct-country-sub");
+    const elChoicesList = document.getElementById("choices-list");
+    const elActionToast = document.getElementById("action-toast");
+    const elLifelineLockNote = document.getElementById("lifeline-lock-note");
+
+    const elConfirmModal = document.getElementById("confirm-modal");
+    const elConfirmIcon = document.getElementById("confirm-icon");
+    const elConfirmLabel = document.getElementById("confirm-label");
+    const elConfirmTitleText = document.getElementById("confirm-title-text");
+    const elConfirmDesc = document.getElementById("confirm-desc");
+    const elBtnConfirmCancel = document.getElementById("btn-confirm-cancel");
+    const elBtnConfirmOk = document.getElementById("btn-confirm-ok");
+
+    const elBtnFifty = document.getElementById("btn-ll-fifty");
+    const elBtnChange = document.getElementById("btn-ll-change");
+    const elBtnPoll = document.getElementById("btn-ll-poll");
+    const elTagFifty = document.getElementById("tag-ll-fifty");
+    const elTagChange = document.getElementById("tag-ll-change");
+    const elTagPoll = document.getElementById("tag-ll-poll");
+
+    // ==================== HELPERS ====================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getFlagSvgUrl(code) {
+      return `https://flagcdn.com/${code}.svg`;
+    }
+
+    function getFlagJsDelivrUrl(code) {
+      return `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/4x3/${code}.svg`;
+    }
+
+    function getFlagPngUrl(code) {
+      return `https://flagcdn.com/w320/${code}.png`;
+    }
+
+    function attachFlagFallback(imgEl, code, onDone) {
+      let step = 0;
+      imgEl.onerror = () => {
+        step += 1;
+        if (step === 1) {
+          imgEl.src = getFlagJsDelivrUrl(code);
+        } else if (step === 2) {
+          imgEl.src = getFlagPngUrl(code);
+        } else if (onDone) {
+          onDone();
+        }
+      };
+      imgEl.src = getFlagSvgUrl(code);
+    }
+
+    function showToast(msg) {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+      if (!msg) {
+        elActionToast.classList.add("hidden");
+        elActionToast.textContent = "";
+        return;
+      }
+      elActionToast.textContent = msg;
+      elActionToast.classList.remove("hidden");
+      toastTimer = setTimeout(() => {
+        elActionToast.classList.add("hidden");
+      }, 2200);
+    }
+
+    function getBestScore() {
+      try {
+        return Number(localStorage.getItem("flag_quiz_best") || "0");
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveBestScore(score) {
+      try {
+        const prev = getBestScore();
+        if (score > prev) localStorage.setItem("flag_quiz_best", String(score));
+      } catch (e) {}
+    }
+
+    function updateSoundUI() {
+      elSoundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+      elSoundLabel.textContent = soundEnabled ? "音 ON" : "音 OFF";
+    }
+
+    function showScreen(name) {
+      state.screen = name;
+      Object.entries(screens).forEach(([k, el]) => {
+        el.classList.toggle("hidden", k !== name);
+      });
+      if (name === "title") {
+        const best = getBestScore();
+        if (best > 0) {
+          elBestRecord.textContent = best === 10 ? "🏆 自己ベスト：全10問制覇！" : `✨ 自己ベスト：${best}問連続正解`;
+          elBestRecord.classList.remove("hidden");
+        }
+      }
+    }
+
+    function pickQuestionFromTier(tier) {
+      const candidates = TIER_POOLS[tier].filter(c => !state.usedCodes.has(c.code));
+      const pool = candidates.length > 0 ? candidates : TIER_POOLS[tier];
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.usedCodes.add(chosen.code);
+      return chosen;
+    }
+
+    function buildChoices(question) {
+      const distractorObjs = question.distractors.map(d => COUNTRY_MAP[d.code]);
+      return shuffle([question, ...distractorObjs]);
+    }
+
+    // Realistic Japanese Audience Poll (200 virtual respondents)
+    function runRealisticPoll(question, choices) {
+      const N = 200;
+      const votes = {};
+      choices.forEach(c => { votes[c.code] = 0; });
+
+      const baitMap = {};
+      baitMap[question.code] = Math.max(1.5, question.rec * 4.0);
+      question.distractors.forEach(d => {
+        baitMap[d.code] = d.bait;
+      });
+
+      const totalWeight = choices.reduce((sum, c) => sum + (baitMap[c.code] || 2), 0);
+
+      for (let i = 0; i < N; i++) {
+        if (Math.random() < question.rec) {
+          votes[question.code] += 1;
+        } else if (Math.random() < 0.75) {
+          let r = Math.random() * totalWeight;
+          let picked = choices[choices.length - 1].code;
+          for (const c of choices) {
+            r -= (baitMap[c.code] || 2);
+            if (r <= 0) {
+              picked = c.code;
+              break;
+            }
+          }
+          votes[picked] += 1;
+        } else {
+          const randChoice = choices[Math.floor(Math.random() * choices.length)];
+          votes[randChoice.code] += 1;
+        }
+      }
+
+      const raw = choices.map(c => ({
+        code: c.code,
+        exact: (votes[c.code] * 100) / N,
+        floor: Math.floor((votes[c.code] * 100) / N),
+      }));
+      let sumFloor = raw.reduce((s, x) => s + x.floor, 0);
+      raw.sort((a, b) => (b.exact - b.floor) - (a.exact - a.floor));
+      for (let i = 0; i < 100 - sumFloor; i++) {
+        raw[i].floor += 1;
+      }
+      const pctMap = {};
+      raw.forEach(x => { pctMap[x.code] = x.floor; });
+      return pctMap;
+    }
+
+    // ==================== RENDERING ====================
+    function renderProgressSteps() {
+      elProgressSteps.innerHTML = "";
+      QUESTION_TIERS.forEach((t, idx) => {
+        const dot = document.createElement("div");
+        const meta = TIER_META[t];
+        let cls = "step-dot h-2 sm:h-2.5 rounded-full ";
+        if (idx < state.questionIndex) {
+          cls += `${meta.dotColor} opacity-90`;
+        } else if (idx === state.questionIndex) {
+          cls += `${meta.dotColor} ring-2 ring-offset-1 ring-slate-700 scale-y-110`;
+        } else {
+          cls += "bg-slate-200";
+        }
+        dot.className = cls;
+        dot.title = `第${idx + 1}問 (${meta.label})`;
+        elProgressSteps.appendChild(dot);
+      });
+    }
+
+    function renderLifelines() {
+      const lockedThisQ = state.usedLifelineThisQuestion || state.isLocked;
+
+      const updateOne = (btn, tag, used) => {
+        btn.disabled = used || lockedThisQ;
+        if (used) {
+          tag.textContent = "使用済";
+        } else if (state.usedLifelineThisQuestion) {
+          tag.textContent = "併用不可";
+        } else {
+          tag.textContent = "使用可能";
+        }
+      };
+
+      updateOne(elBtnFifty, elTagFifty, state.lifelines.fifty);
+      updateOne(elBtnChange, elTagChange, state.lifelines.change);
+      updateOne(elBtnPoll, elTagPoll, state.lifelines.poll);
+
+      if (state.usedLifelineThisQuestion) {
+        elLifelineLockNote.textContent = "この問題では使用済み";
+        elLifelineLockNote.className = "fluid-rule-title font-extrabold text-pink-500";
+      } else {
+        elLifelineLockNote.textContent = "1問につき1つまで";
+        elLifelineLockNote.className = "fluid-rule-title font-extrabold text-slate-400";
+      }
+    }
+
+    function renderChoices() {
+      elChoicesList.innerHTML = "";
+      const hasPoll = Boolean(state.pollResult);
+      const maxPct = hasPoll ? Math.max(...Object.values(state.pollResult)) : 0;
+
+      state.choices.forEach((choice, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isElim = state.eliminatedCodes.has(choice.code);
+        btn.className = "choice-btn pop-btn" + (isElim ? " eliminated" : "");
+        btn.disabled = isElim || state.isLocked;
+        btn.dataset.code = choice.code;
+
+        const pct = hasPoll ? (state.pollResult[choice.code] ?? 0) : 0;
+        const isTop = hasPoll && pct === maxPct && pct > 0;
+
+        const pollBgHtml = hasPoll
+          ? `<div class="choice-poll-bg ${isTop ? 'bg-pink-100/75' : 'bg-sky-100/55'}" style="width: 0%" data-target="${pct}"></div>`
+          : "";
+
+        const pollBadgeHtml = hasPoll
+          ? `<span class="flex-shrink-0 px-2 py-0.5 rounded-full text-xs font-black ${isTop ? 'bg-pink-500 text-white shadow-xs' : 'bg-slate-100 text-slate-600'}">${pct}%</span>`
+          : "";
+
+        const pollBarHtml = hasPoll
+          ? `<div class="choice-poll-track"><div class="poll-bar-fill h-full rounded-full ${isTop ? 'bg-gradient-to-r from-pink-500 to-rose-400' : 'bg-sky-400'}" style="width: 0%" data-target="${pct}"></div></div>`
+          : "";
+
+        btn.innerHTML = `
+          ${pollBgHtml}
+          <div class="choice-content">
+            <span class="choice-letter bg-sky-100 text-sky-700 font-black flex items-center justify-center">${CHOICE_LETTERS[idx]}</span>
+            <span class="choice-name">${choice.name}</span>
+            ${pollBadgeHtml}
+          </div>
+          ${pollBarHtml}
+        `;
+        btn.addEventListener("click", () => requestConfirmAnswer(choice.code, btn));
+        elChoicesList.appendChild(btn);
+      });
+
+      if (hasPoll) {
+        requestAnimationFrame(() => {
+          elChoicesList.querySelectorAll(".choice-poll-bg, .poll-bar-fill").forEach(el => {
+            el.style.width = el.dataset.target + "%";
+          });
+        });
+      }
+    }
+
+    function loadQuestion(isChange = false) {
+      if (advanceTimer) {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+      }
+      const tier = QUESTION_TIERS[state.questionIndex];
+      const q = pickQuestionFromTier(tier);
+      state.currentQuestion = q;
+      state.choices = buildChoices(q);
+      state.eliminatedCodes = new Set();
+      state.pollResult = null;
+      state.isLocked = false;
+      closeConfirmModal();
+      if (!isChange) {
+        state.usedLifelineThisQuestion = false;
+      }
+
+      const meta = TIER_META[tier];
+      elQNumberBadge.textContent = `第${state.questionIndex + 1}問 / 10`;
+      elTierBadge.textContent = meta.label;
+      elTierBadge.className = `fluid-badge font-black px-2.5 py-0.5 rounded-full ${meta.badgeClass}`;
+      elCorrectOverlay.classList.add("hidden");
+      showToast(isChange ? "🔄 同じ難易度の別問題にチェンジ！" : "");
+
+      elFlagLoading.classList.remove("hidden");
+      elFlagImg.classList.remove("flag-pop");
+      elFlagImg.onload = () => {
+        elFlagLoading.classList.add("hidden");
+        void elFlagImg.offsetWidth;
+        elFlagImg.classList.add("flag-pop");
+      };
+      attachFlagFallback(elFlagImg, q.code, () => {
+        elFlagLoading.classList.add("hidden");
+      });
+
+      renderProgressSteps();
+      renderLifelines();
+      renderChoices();
+    }
+
+    // ==================== GAME ACTIONS ====================
+    function startGame() {
+      SFX.click();
+      if (advanceTimer) {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+      }
+      state = {
+        screen: "playing",
+        questionIndex: 0,
+        currentQuestion: null,
+        choices: [],
+        usedCodes: new Set(),
+        lifelines: { fifty: false, change: false, poll: false },
+        usedLifelineThisQuestion: false,
+        eliminatedCodes: new Set(),
+        pollResult: null,
+        isLocked: false,
+        pendingAction: null,
+        history: [],
+      };
+      showScreen("playing");
+      loadQuestion(false);
+    }
+
+    function openConfirmModal({ icon, iconBg, label, title, titleColor, desc, cancelText, okText, okBtnClass, onConfirm }) {
+      if (state.isLocked || state.pendingAction) return;
+      SFX.click();
+      state.pendingAction = onConfirm;
+      elConfirmIcon.textContent = icon;
+      elConfirmIcon.className = `inline-flex items-center justify-center w-11 h-11 rounded-2xl text-2xl mb-2.5 ${iconBg}`;
+      elConfirmLabel.textContent = label;
+      elConfirmTitleText.textContent = title;
+      elConfirmTitleText.className = titleColor;
+      elConfirmDesc.textContent = desc;
+      elBtnConfirmCancel.textContent = cancelText;
+      elBtnConfirmOk.textContent = okText;
+      elBtnConfirmOk.className = `py-3 px-3 rounded-2xl text-white font-black fluid-badge shadow-md border-b-4 pop-btn cursor-pointer whitespace-nowrap ${okBtnClass}`;
+      elConfirmModal.classList.remove("hidden");
+    }
+
+    function requestConfirmAnswer(selectedCode, clickedBtn) {
+      const target = COUNTRY_MAP[selectedCode];
+      if (!target) return;
+      openConfirmModal({
+        icon: "🤔",
+        iconBg: "bg-sky-100",
+        label: "解答の最終確認",
+        title: target.name,
+        titleColor: "text-sky-600",
+        desc: "この国で決定してもよろしいですか？",
+        cancelText: "考え直す",
+        okText: "決定する！",
+        okBtnClass: "bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 border-indigo-700",
+        onConfirm: () => handleAnswer(selectedCode, clickedBtn),
+      });
+    }
+
+    function requestConfirmLifeline(type) {
+      if (state.isLocked || state.usedLifelineThisQuestion || state.lifelines[type]) return;
+      const meta = {
+        fifty: {
+          icon: "✂️",
+          iconBg: "bg-indigo-100",
+          title: "50:50",
+          titleColor: "text-indigo-600",
+          desc: "不正解をランダムに2つ消去します。使用しますか？",
+          okBtnClass: "bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 border-indigo-700",
+          action: useFifty,
+        },
+        change: {
+          icon: "🔄",
+          iconBg: "bg-amber-100",
+          title: "チェンジ",
+          titleColor: "text-amber-600",
+          desc: "同じ難易度の別問題に変更します（元の答えは出ません）。使用しますか？",
+          okBtnClass: "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 border-orange-700",
+          action: useChange,
+        },
+        poll: {
+          icon: "📊",
+          iconBg: "bg-pink-100",
+          title: "アンケート",
+          titleColor: "text-pink-600",
+          desc: "日本人200人の予想グラフを表示します。使用しますか？",
+          okBtnClass: "bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 border-rose-700",
+          action: usePoll,
+        },
+      }[type];
+      if (!meta) return;
+      openConfirmModal({
+        icon: meta.icon,
+        iconBg: meta.iconBg,
+        label: "お助けアイテムの使用確認",
+        title: meta.title,
+        titleColor: meta.titleColor,
+        desc: meta.desc,
+        cancelText: "やめる",
+        okText: "使用する！",
+        okBtnClass: meta.okBtnClass,
+        onConfirm: meta.action,
+      });
+    }
+
+    function closeConfirmModal() {
+      state.pendingAction = null;
+      elConfirmModal.classList.add("hidden");
+    }
+
+    function confirmPendingAction() {
+      if (!state.pendingAction) return;
+      const fn = state.pendingAction;
+      closeConfirmModal();
+      fn();
+    }
+
+    function handleAnswer(selectedCode, clickedBtn) {
+      if (state.isLocked) return;
+      state.isLocked = true;
+      showToast("");
+
+      const correct = state.currentQuestion;
+      const allBtns = Array.from(elChoicesList.querySelectorAll("button"));
+      allBtns.forEach(b => { b.disabled = true; });
+      renderLifelines();
+
+      if (selectedCode === correct.code) {
+        clickedBtn.classList.add("is-correct");
+        SFX.correct();
+        state.history.push(correct);
+        saveBestScore(state.history.length);
+
+        elCorrectSub.textContent = `${correct.name}（${correct.region}）`;
+        elCorrectOverlay.classList.remove("hidden");
+
+        advanceTimer = setTimeout(() => {
+          if (state.questionIndex === 9) {
+            showClearScreen();
+          } else {
+            state.questionIndex += 1;
+            loadQuestion(false);
+          }
+        }, 1050);
+      } else {
+        clickedBtn.classList.add("is-wrong", "animate-shake");
+        const correctBtn = allBtns.find(b => b.dataset.code === correct.code);
+        if (correctBtn) correctBtn.classList.add("is-correct");
+        SFX.wrong();
+
+        const pickedObj = COUNTRY_MAP[selectedCode];
+        advanceTimer = setTimeout(() => {
+          showGameOverScreen(correct, pickedObj);
+        }, 900);
+      }
+    }
+
+    function useFifty() {
+      if (state.isLocked || state.lifelines.fifty || state.usedLifelineThisQuestion) return;
+      SFX.fifty();
+      state.lifelines.fifty = true;
+      state.usedLifelineThisQuestion = true;
+
+      const wrongs = state.choices.filter(c => c.code !== state.currentQuestion.code);
+      const toRemove = shuffle(wrongs).slice(0, 2);
+      toRemove.forEach(c => state.eliminatedCodes.add(c.code));
+
+      showToast("✂️ 不正解を2つ消去しました");
+      renderLifelines();
+      renderChoices();
+    }
+
+    function useChange() {
+      if (state.isLocked || state.lifelines.change || state.usedLifelineThisQuestion) return;
+      SFX.change();
+      state.lifelines.change = true;
+      state.usedLifelineThisQuestion = true;
+      loadQuestion(true);
+    }
+
+    function usePoll() {
+      if (state.isLocked || state.lifelines.poll || state.usedLifelineThisQuestion) return;
+      SFX.poll();
+      state.lifelines.poll = true;
+      state.usedLifelineThisQuestion = true;
+      state.pollResult = runRealisticPoll(state.currentQuestion, state.choices);
+
+      showToast("");
+      renderLifelines();
+      renderChoices();
+    }
+
+    function showGameOverScreen(correct, picked) {
+      showScreen("gameover");
+      const qNum = state.questionIndex + 1;
+      const streak = state.history.length;
+      document.getElementById("go-headline").textContent = `第${qNum}問で終了！`;
+      document.getElementById("go-score-sub").textContent = `連続正解：${streak}問 / 全10問`;
+
+      const goFlag = document.getElementById("go-flag");
+      attachFlagFallback(goFlag, correct.code);
+
+      document.getElementById("go-correct-name").textContent = correct.name;
+      document.getElementById("go-correct-region").textContent = `地域：${correct.region}（${TIER_META[correct.tier].label}）`;
+      document.getElementById("go-your-pick").textContent = `あなたの回答：${picked ? picked.name : "—"}`;
+
+      const histList = document.getElementById("go-history-list");
+      histList.innerHTML = "";
+      if (state.history.length === 0) {
+        histList.innerHTML = `<div class="col-span-full fluid-rule-title font-bold text-slate-400 py-3 text-center">まだ正解がありません。次は1問目突破を目指そう！</div>`;
+      } else {
+        state.history.forEach((item, i) => {
+          const card = document.createElement("div");
+          card.className = "flex items-center gap-1.5 bg-slate-50 rounded-xl px-2 py-1 border border-slate-200";
+          card.innerHTML = `
+            <img src="${getFlagSvgUrl(item.code)}" alt="${item.name}" class="w-6 h-4 sm:w-7 sm:h-5 object-contain rounded border border-slate-200 bg-white flex-shrink-0" />
+            <div class="min-w-0 leading-tight">
+              <span class="text-[9px] font-extrabold text-slate-400 mr-1">Q${i + 1}</span>
+              <span class="text-[11px] sm:text-xs font-black text-slate-700 truncate inline-block align-bottom max-w-[90px] sm:max-w-[110px]">${item.name}</span>
+            </div>
+          `;
+          const img = card.querySelector("img");
+          if (img) attachFlagFallback(img, item.code);
+          histList.appendChild(card);
+        });
+      }
+    }
+
+    function showClearScreen() {
+      showScreen("clear");
+      SFX.clear();
+
+      const usedCount = Object.values(state.lifelines).filter(Boolean).length;
+      let rank = "🎉 全問制覇チャレンジャー！";
+      if (usedCount === 0) rank = "👑 ノーアイテム制覇！伝説の国旗マスター！";
+      else if (usedCount === 1) rank = "🌟 世界一周エキスパート！";
+      else if (usedCount === 2) rank = "✨ 博識トラベラー！";
+
+      document.getElementById("clear-rank-text").textContent = rank;
+      document.getElementById("clear-stats-text").textContent = `全10問連続正解 ／ お助けアイテム使用数：${usedCount} / 3`;
+
+      const grid = document.getElementById("clear-history-grid");
+      grid.innerHTML = "";
+      state.history.forEach((item, i) => {
+        const card = document.createElement("div");
+        card.className = "flex md:flex-col items-center md:justify-center gap-1.5 md:gap-1 bg-white rounded-xl px-2 py-1.5 md:p-2 border border-slate-200 md:text-center shadow-xs min-w-0";
+        card.innerHTML = `
+          <img src="${getFlagSvgUrl(item.code)}" alt="${item.name}" class="w-7 h-5 md:w-auto md:h-9 object-contain rounded border border-slate-200 bg-white flex-shrink-0" />
+          <div class="min-w-0 flex-1 md:flex-none md:w-full leading-tight">
+            <div class="text-[9px] md:text-[10px] font-black text-slate-400 truncate">Q${i + 1} ${TIER_META[item.tier].label}</div>
+            <div class="text-[11px] md:text-xs font-black text-slate-800 truncate">${item.name}</div>
+          </div>
+        `;
+        const img = card.querySelector("img");
+        if (img) attachFlagFallback(img, item.code);
+        grid.appendChild(card);
+      });
+
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+        setTimeout(() => confetti({ particleCount: 60, spread: 95, origin: { y: 0.5 } }), 350);
+      }
+    }
+
+    // ==================== EVENTS ====================
+    document.getElementById("btn-start").addEventListener("click", startGame);
+    document.getElementById("btn-retry-go").addEventListener("click", startGame);
+    document.getElementById("btn-retry-clear").addEventListener("click", startGame);
+
+    const goTitle = () => {
+      SFX.click();
+      closeConfirmModal();
+      showToast("");
+      if (advanceTimer) {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+      }
+      showScreen("title");
+    };
+    document.getElementById("btn-home").addEventListener("click", goTitle);
+    document.getElementById("btn-title-go").addEventListener("click", goTitle);
+    document.getElementById("btn-title-clear").addEventListener("click", goTitle);
+
+    elBtnFifty.addEventListener("click", () => requestConfirmLifeline("fifty"));
+    elBtnChange.addEventListener("click", () => requestConfirmLifeline("change"));
+    elBtnPoll.addEventListener("click", () => requestConfirmLifeline("poll"));
+
+    elSoundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      try { localStorage.setItem("flag_quiz_sound", soundEnabled ? "on" : "off"); } catch (e) {}
+      updateSoundUI();
+      if (soundEnabled) SFX.click();
+    });
+
+    elBtnConfirmCancel.addEventListener("click", () => {
+      SFX.click();
+      closeConfirmModal();
+    });
+    elBtnConfirmOk.addEventListener("click", confirmPendingAction);
+    elConfirmModal.addEventListener("click", (e) => {
+      if (e.target === elConfirmModal) {
+        SFX.click();
+        closeConfirmModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (state.screen !== "playing" || state.isLocked) return;
+      if (state.pendingAction) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          confirmPendingAction();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          SFX.click();
+          closeConfirmModal();
+        }
+        return;
+      }
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx !== -1) {
+        const btns = elChoicesList.querySelectorAll("button");
+        if (btns[idx] && !btns[idx].disabled) {
+          btns[idx].click();
+        }
+      }
+    });
+
+    document.querySelectorAll("#title-flag-showcase img[data-code]").forEach(img => {
+      attachFlagFallback(img, img.dataset.code);
+    });
+
+    // Init
+    updateSoundUI();
+    showScreen("title");
+  </script>
+</body>
+</html>

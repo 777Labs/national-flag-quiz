@@ -1,0 +1,21 @@
+{
+  "name": "国連193カ国 国旗クイズ！",
+  "short_name": "国旗クイズ193",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#bae6fd",
+  "theme_color": "#bae6fd",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
